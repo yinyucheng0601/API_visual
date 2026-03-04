@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ring AllReduce × Ascend C API</title>
+<link rel="stylesheet" href="ring_allreduce_light.css">
+</head>
+<body>
+
+<div class="layout">
+  <!-- LEFT: API + CODE -->
+  <div class="side-stack">
+    <div class="panel">
+      <div class="phead"><div class="phead-dot"></div>API 参考文档</div>
+      <div class="api-scroll" id="apiPanel"></div>
+    </div>
+    <div class="panel">
+      <div class="phead"><div class="phead-dot"></div>Ascend C Kernel</div>
+      <div class="code-scroll" id="codePanel"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: VIZ -->
+  <div class="panel viz-panel">
+    <div class="viz-top">
+      <div class="step-pack">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="step-pill"><div id="stepTrack" style="display:flex;gap:4px"></div></div>
+          <div class="step-label">Step <b id="stepNum">0</b> / 5</div>
+        </div>
+        <div class="step-meta">
+          <div class="meta-step-title" id="stepTitle">初始化：DataCopy 加载输入</div>
+          <div class="meta-step-api" id="stepApi">DataCopy(localBuf, gmData, count)</div>
+        </div>
+      </div>
+      <div class="chunk-legend">
+        <div class="cl-item" id="legend-0"><div class="cl-dot" style="background:var(--chunk-a)"></div>分片0</div>
+        <div class="cl-item" id="legend-1"><div class="cl-dot" style="background:var(--chunk-b)"></div>分片1</div>
+        <div class="cl-item" id="legend-2"><div class="cl-dot" style="background:var(--chunk-c)"></div>分片2</div>
+        <div class="cl-item" id="legend-3"><div class="cl-dot" style="background:var(--chunk-d)"></div>分片3</div>
+      </div>
+    </div>
+
+    <div class="viz-core">
+    <div class="canvas-pane">
+      <div id="canvasHead">
+        <div id="ctMain" class="stage-main">PARTITION</div>
+        <div id="ctSub" class="stage-sub">输入切分为分片0~3</div>
+      </div>
+      <div class="canvas-viewport">
+        <svg id="ring-svg" viewBox="0 0 620 680" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="pktShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="rgba(0,0,0,.16)"/>
+            </filter>
+          </defs>
+          <text class="scene-label" x="30" y="36">INPUT SHARDS</text>
+          <text class="scene-label" x="30" y="250">REDUCE-SCATTER</text>
+          <text class="scene-label" x="30" y="480">ALL-GATHER RESULT</text>
+          <g id="srcLinkLayer"></g>
+          <g id="gatherLinkLayer"></g>
+          <g id="sourceLayer"></g>
+          <g id="gpuLayer"></g>
+          <g id="aggLayer"></g>
+          <g id="resultLayer"></g>
+          <g id="packetLayer"></g>
+        </svg>
+      </div>
+    </div>
+    <div class="detail-pane">
+      <div class="detail-head">Chunk 进度看板</div>
+      <div class="detail-explain" id="chunkNow">说明：色块只表示分片编号（0~3）。例如 <b>A0</b> 表示来源 A 的分片0；<b>R0</b> 表示分片0的归并结果。</div>
+      <div class="detail-sec transfer">
+        <div class="detail-sec-h">本轮搬运清单</div>
+        <div class="dtx" id="transferList"></div>
+      </div>
+      <div class="detail-sec reduce">
+        <div class="detail-sec-h">归并进度（R0 ~ R3）</div>
+        <div class="reduce-list" id="reduceList"></div>
+      </div>
+      <div class="detail-sec dist">
+        <div class="detail-sec-h" id="distTitle">当前结果分布</div>
+        <div class="dist-list" id="distList"></div>
+      </div>
+    </div>
+    </div>
+
+    <div class="step-foot" id="stepFoot">
+      调用 DataCopy 将全局内存中的输入搬运至片上 Local Memory，完成通信前的数据就位。
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="controls-left">
+    <button class="btn" id="btnPrev" disabled>← 上一步</button>
+    <button class="btn btn-play" id="btnPlay">▶  自动播放</button>
+    <button class="btn" id="btnNext">下一步 →</button>
+  </div>
+</div>
+
+<script src="ring_allreduce_light.js"></script>
+</body>
+</html>
